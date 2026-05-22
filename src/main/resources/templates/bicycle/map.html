@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>地图找车 - 校园自行车租赁系统</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .legend {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        .bike-info-card {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">校园自行车租赁系统</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/">首页</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/bike/map">地图找车</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/bike/available">车辆列表</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/rental/scan">扫码租车</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/rental/history">我的记录</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/user/profile">个人中心</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/user/logout">退出</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2 class="mb-4">校园自行车位置地图</h2>
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- 地图容器 -->
+            <div id="map"></div>
+
+            <!-- 控制按钮 -->
+            <div class="mt-3">
+                <button class="btn btn-primary" onclick="locateToCampus()">
+                    <i class="bi bi-geo-alt"></i> 定位到校园中心
+                </button>
+                <button class="btn btn-success" onclick="locateToUser()">
+                    <i class="bi bi-geo-alt-fill"></i> 定位到我的位置
+                </button>
+                <button class="btn btn-info" onclick="showAllBikes()">
+                    <i class="bi bi-bicycle"></i> 显示所有车辆
+                </button>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- 车辆信息卡片 -->
+            <div class="card bike-info-card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">车辆信息</h5>
+                </div>
+                <div class="card-body">
+                    <div id="bikeInfo">
+                        <p class="text-muted">点击地图上的标记查看车辆详情</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图例 -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    车辆状态图例
+                </div>
+                <div class="card-body">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span>可用车辆</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #dc3545;"></div>
+                        <span>已租出</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #6c757d;"></div>
+                        <span>维修中</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span>已预约</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    车辆统计
+                </div>
+                <div class="card-body">
+                    <p>总车辆数: <span id="totalBikes">0</span></p>
+                    <p>可用车辆: <span id="availableBikes">0</span></p>
+                    <p>已租车辆: <span id="rentedBikes">0</span></p>
+                    <p>维修车辆: <span id="maintenanceBikes">0</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 车辆列表 -->
+    <div class="card mt-4">
+        <div class="card-header">
+            附近车辆列表
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                    <tr>
+                        <th>车辆编号</th>
+                        <th>类型</th>
+                        <th>状态</th>
+                        <th>位置</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="bikeTableBody">
+                    <!-- 通过JavaScript动态填充 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JavaScript Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- 图标库 -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.js"></script>
+
+<script>
+    // 初始化地图
+    var map = L.map('map').setView([39.915, 116.404], 15); // 默认坐标
+
+    // 使用OpenStreetMap瓦片（免费）
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // 车辆数据（从后端获取）
+    var bikeMarkers = [];
+    var bikes = [];
+
+    // 从后端获取车辆数据
+    function loadBikes() {
+        fetch('/api/bikes/with-location')
+            .then(response => {
+                // 增加响应状态校验
+                if (!response.ok) {
+                    throw new Error('数据请求失败: ' + response.statusText);
+                }
+                return response.json();
+            })
+            .then(data => {
+                bikes = data || []; // 确保数据为空时是数组
+                updateStatistics();
+                renderBikesOnMap();
+                renderBikeTable();
+
+                // 无车辆数据时提示
+                if (bikes.length === 0) {
+                    document.getElementById('bikeInfo').innerHTML = '<p class="text-warning">暂无车辆数据</p>';
+                    document.getElementById('bikeTableBody').innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无车辆信息</td></tr>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading bikes:', error);
+                // 友好的错误提示，而非加载测试数据
+                alert('车辆数据加载失败，请稍后重试');
+                // 清空统计和表格
+                updateStatistics();
+                document.getElementById('bikeTableBody').innerHTML = '<tr><td colspan="5" class="text-center text-danger">数据加载失败</td></tr>';
+            });
+    }
+
+    // 更新统计信息
+    function updateStatistics() {
+        document.getElementById('totalBikes').textContent = bikes.length;
+        document.getElementById('availableBikes').textContent =
+            bikes.filter(b => b.status === 'AVAILABLE').length;
+        document.getElementById('rentedBikes').textContent =
+            bikes.filter(b => b.status === 'RENTED').length;
+        document.getElementById('maintenanceBikes').textContent =
+            bikes.filter(b => b.status === 'MAINTENANCE').length;
+    }
+
+    // 在地图上渲染车辆
+    function renderBikesOnMap() {
+        // 清除旧的标记
+        bikeMarkers.forEach(marker => map.removeLayer(marker));
+        bikeMarkers = [];
+
+        // 添加新的标记
+        bikes.forEach(bike => {
+            if (bike.latitude && bike.longitude) {
+                var markerColor = getColorByStatus(bike.status);
+                var icon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: `<div style="background-color:${markerColor}; width: 25px; height: 25px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">${bike.bikeNumber.substring(5)}</div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+
+                var marker = L.marker([bike.latitude, bike.longitude], { icon: icon })
+                    .addTo(map)
+                    .bindPopup(createPopupContent(bike));
+
+                marker.on('click', function() {
+                    showBikeInfo(bike);
+                });
+
+                bikeMarkers.push(marker);
+            }
+        });
+    }
+
+    // 根据状态获取颜色
+    function getColorByStatus(status) {
+        switch(status) {
+            case 'AVAILABLE': return '#28a745'; // 绿色
+            case 'RENTED': return '#dc3545';    // 红色
+            case 'MAINTENANCE': return '#6c757d'; // 灰色
+            case 'RESERVED': return '#ffc107';  // 黄色
+            default: return '#007bff';          // 蓝色
+        }
+    }
+
+    // 创建弹出窗口内容
+    function createPopupContent(bike) {
+        var statusText = getStatusText(bike.status);
+        var statusColor = getColorByStatus(bike.status);
+
+        return `
+                <div style="min-width: 200px;">
+                    <h5 style="margin-bottom: 10px;">车辆: ${bike.bikeNumber}</h5>
+                    <p><strong>类型:</strong> ${bike.type}</p>
+                    <p><strong>状态:</strong> <span style="color:${statusColor}">${statusText}</span></p>
+                    <p><strong>位置:</strong> ${bike.currentLocation || '未知'}</p>
+                    <p><strong>时租:</strong> ¥${bike.hourlyRate || 2.00}/小时</p>
+                    <div style="margin-top: 10px;">
+                        <a href="/bike/rent/${bike.id}" class="btn btn-sm btn-success" style="width: 100%;">租用此车</a>
+                    </div>
+                </div>
+            `;
+    }
+
+    // 获取状态文本
+    function getStatusText(status) {
+        switch(status) {
+            case 'AVAILABLE': return '可用';
+            case 'RENTED': return '已租出';
+            case 'MAINTENANCE': return '维修中';
+            case 'RESERVED': return '已预约';
+            default: return '未知';
+        }
+    }
+
+    // 显示车辆详细信息
+    function showBikeInfo(bike) {
+        var statusText = getStatusText(bike.status);
+        var statusColor = getColorByStatus(bike.status);
+
+        document.getElementById('bikeInfo').innerHTML = `
+                <h5>${bike.bikeNumber}</h5>
+                <p><strong>类型:</strong> ${bike.type}</p>
+                <p><strong>状态:</strong> <span style="color:${statusColor}">${statusText}</span></p>
+                <p><strong>当前位置:</strong> ${bike.currentLocation || '未知'}</p>
+                <p><strong>时租:</strong> ¥${bike.hourlyRate || 2.00}/小时</p>
+                <p><strong>日租:</strong> ¥${bike.dailyRate || 15.00}/天</p>
+                <div class="mt-3">
+                    <a href="/bike/rent/${bike.id}" class="btn btn-success">租用此车</a>
+                </div>
+            `;
+    }
+
+    // 渲染车辆表格
+    function renderBikeTable() {
+        var tbody = document.getElementById('bikeTableBody');
+        tbody.innerHTML = '';
+
+        if (bikes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无车辆信息</td></tr>';
+            return;
+        }
+
+        bikes.forEach(bike => {
+            var statusText = getStatusText(bike.status);
+            var statusColor = getColorByStatus(bike.status);
+            var statusBadge = `<span class="badge" style="background-color:${statusColor}">${statusText}</span>`;
+
+            var row = `
+                    <tr>
+                        <td>${bike.bikeNumber}</td>
+                        <td>${bike.type}</td>
+                        <td>${statusBadge}</td>
+                        <td>${bike.currentLocation || '未知'}</td>
+                        <td>
+                            <a href="/bike/rent/${bike.id}" class="btn btn-sm btn-success">租用</a>
+                            <button onclick="centerOnBike(${bike.latitude}, ${bike.longitude})" class="btn btn-sm btn-info">定位</button>
+                        </td>
+                    </tr>
+                `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // 地图控制函数
+    function locateToCampus() {
+        map.setView([39.915, 116.404], 15);
+    }
+
+    function locateToUser() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    map.setView([position.coords.latitude, position.coords.longitude], 16);
+                    L.marker([position.coords.latitude, position.coords.longitude])
+                        .addTo(map)
+                        .bindPopup("您的位置")
+                        .openPopup();
+                },
+                error => {
+                    alert("无法获取您的位置，请确保已开启位置服务");
+                }
+            );
+        } else {
+            alert("您的浏览器不支持地理位置功能");
+        }
+    }
+
+    function showAllBikes() {
+        if (bikes.length > 0) {
+            var bounds = L.latLngBounds(bikes.map(b => [b.latitude, b.longitude]));
+            map.fitBounds(bounds);
+        } else {
+            alert("暂无车辆数据可显示");
+        }
+    }
+
+    function centerOnBike(lat, lng) {
+        map.setView([lat, lng], 18);
+    }
+
+    // 页面加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+        loadBikes();
+    });
+</script>
+</body>
+</html>

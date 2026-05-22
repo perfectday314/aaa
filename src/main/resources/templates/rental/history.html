@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>骑行记录与费用查询 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <!-- Chart.js 用于图表展示 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .filter-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .stat-total { background: linear-gradient(135deg, #007bff, #6610f2); }
+        .stat-completed { background: linear-gradient(135deg, #28a745, #20c997); }
+        .stat-expense { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+        .stat-avg { background: linear-gradient(135deg, #17a2b8, #20c997); }
+        .record-detail {
+            background: #f8f9fa;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-bicycle"></i> 校园自行车租赁
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-item nav-link" href="/">首页</a>
+            <a class="nav-item nav-link" href="/bike/map">地图找车</a>
+            <a class="nav-item nav-link active" href="/rental/history">骑行记录</a>
+            <a class="nav-item nav-link" href="/user/profile">个人中心</a>
+            <a class="nav-item nav-link" href="/user/logout">退出</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2><i class="bi bi-clock-history"></i> 骑行记录与费用查询</h2>
+
+    <!-- 当前租赁提示 -->
+    <div th:if="${activeRental != null}" class="alert alert-warning">
+        <h5><i class="bi bi-bicycle"></i> 当前租赁中</h5>
+        <p>车辆：<strong th:text="${activeRental.bicycle.bikeNumber}"></strong></p>
+        <p>开始时间：<span th:text="${#temporals.format(activeRental.startTime, 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+        <a th:href="@{/bike/return/{id}(id=${activeRental.bicycle.id})}" class="btn btn-success btn-sm">
+            <i class="bi bi-arrow-return-left"></i> 立即还车
+        </a>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card stat-total">
+                <h6>总租赁次数</h6>
+                <h3 th:text="${totalCount}">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-completed">
+                <h6>已完成租赁</h6>
+                <h3 th:text="${completedCount}">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-expense">
+                <h6>总消费金额</h6>
+                <h3>¥<span th:text="${totalExpense}">0.00</span></h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-avg">
+                <h6>平均每次消费</h6>
+                <h3>¥<span th:text="${avgExpense}">0.00</span></h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查询过滤 -->
+    <div class="filter-card">
+        <h5><i class="bi bi-filter"></i> 查询条件</h5>
+        <form th:action="@{/rental/history}" method="get" class="row g-3">
+            <div class="col-md-3">
+                <label for="startDate" class="form-label">开始日期</label>
+                <input type="date" class="form-control" id="startDate" name="startDate" th:value="${startDate}">
+            </div>
+            <div class="col-md-3">
+                <label for="endDate" class="form-label">结束日期</label>
+                <input type="date" class="form-control" id="endDate" name="endDate" th:value="${endDate}">
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label">租赁状态</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="all" th:selected="${status == 'all' || status == null}">全部状态</option>
+                    <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">进行中</option>
+                    <option value="COMPLETED" th:selected="${status == 'COMPLETED'}">已完成</option>
+                    <option value="OVERDUE" th:selected="${status == 'OVERDUE'}">超时</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="sort" class="form-label">排序方式</label>
+                <select class="form-select" id="sort" name="sort">
+                    <option value="desc" th:selected="${sort == 'desc'}">最新在前</option>
+                    <option value="asc" th:selected="${sort == 'asc'}">最早在前</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> 查询
+                </button>
+                <a th:href="@{/rental/history}" class="btn btn-outline-secondary">重置</a>
+                <button type="button" class="btn btn-info" onclick="loadStatistics()">
+                    <i class="bi bi-graph-up"></i> 查看统计图表
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 统计图表区域 -->
+    <div id="chartArea" style="display: none;">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="chart-container">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 记录表格 -->
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+            <tr>
+                <th>车辆信息</th>
+                <th>租赁时间</th>
+                <th>时长</th>
+                <th>费用</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="record : ${records}">
+                <td>
+                    <strong th:text="${record.bicycle.bikeNumber}"></strong>
+                    <br>
+                    <small class="text-muted" th:text="${record.bicycle.type} + ' | ' + ${record.bicycle.color}"></small>
+                </td>
+                <td>
+                    <div><small>开始：</small> <span th:text="${#temporals.format(record.startTime, 'MM-dd HH:mm')}"></span></div>
+                    <div th:if="${record.endTime != null}">
+                        <small>结束：</small> <span th:text="${#temporals.format(record.endTime, 'MM-dd HH:mm')}"></span>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${record.durationMinutes != null}" th:text="${record.durationMinutes} + '分钟'"></span>
+                    <span th:if="${record.durationMinutes == null}" class="text-muted">-</span>
+                </td>
+                <td>
+                    <span th:if="${record.fee != null}" class="fw-bold text-danger">¥<span th:text="${#numbers.formatDecimal(record.fee, 0, 2)}"></span></span>
+                    <span th:if="${record.fee == null}" class="text-muted">-</span>
+                    <div th:if="${record.paymentStatus == 'PAID'}" class="badge bg-success">已支付</div>
+                    <div th:if="${record.paymentStatus == 'UNPAID'}" class="badge bg-warning">未支付</div>
+                </td>
+                <td>
+                    <span th:if="${record.status == 'ACTIVE'}" class="badge bg-warning">进行中</span>
+                    <span th:if="${record.status == 'COMPLETED'}" class="badge bg-success">已完成</span>
+                    <span th:if="${record.status == 'OVERDUE'}" class="badge bg-danger">超时</span>
+                </td>
+                <td>
+                    <!-- 还车按钮 -->
+                    <a th:if="${record.status == 'ACTIVE'}"
+                       th:href="@{/bike/return/{id}(id=${record.bicycle.id})}"
+                       class="btn btn-success btn-sm mb-1">
+                        <i class="bi bi-arrow-return-left"></i> 还车
+                    </a>
+
+                    <!-- 支付按钮 -->
+                    <a th:if="${record.status == 'COMPLETED' && record.paymentStatus == 'UNPAID'}"
+                       th:href="@{/rental/pay/{id}(id=${record.id})}"
+                       class="btn btn-primary btn-sm mb-1">
+                        <i class="bi bi-credit-card"></i> 支付
+                    </a>
+
+                    <!-- 详情按钮 -->
+                    <button class="btn btn-info btn-sm mb-1" onclick="showDetail(this)">
+                        <i class="bi bi-info-circle"></i> 详情
+                    </button>
+
+                    <!-- 详情内容 -->
+                    <div class="record-detail">
+                        <p><strong>取车位置：</strong> <span th:text="${record.startLocation} ?: '未记录'"></span></p>
+                        <p th:if="${record.endLocation != null}"><strong>还车位置：</strong> <span th:text="${record.endLocation}"></span></p>
+                        <p><strong>车辆类型：</strong> <span th:text="${record.bicycle.type} ?: '未知'"></span></p>
+                        <p><strong>车辆品牌：</strong> <span th:text="${record.bicycle.brand} ?: '未知'"></span></p>
+                        <p><strong>时租费率：</strong> ¥<span th:text="${record.bicycle.hourlyRate ?: 0}"></span>/小时</p>
+                        <p th:if="${record.createTime != null}"><strong>记录时间：</strong> <span th:text="${#temporals.format(record.createTime, 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+                    </div>
+                </td>
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(records)}">
+                <td colspan="6" class="text-center py-5">
+                    <i class="bi bi-clock-history" style="font-size: 3rem; color: #6c757d;"></i>
+                    <h4 class="mt-3 text-muted">暂无租赁记录</h4>
+                    <p>快去租一辆自行车吧！</p>
+                    <a href="/bike/map" class="btn btn-primary">
+                        <i class="bi bi-map"></i> 去租车
+                    </a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 导出功能 -->
+    <div class="mt-3">
+        <button class="btn btn-outline-secondary" onclick="exportRecords()">
+            <i class="bi bi-download"></i> 导出记录
+        </button>
+        <span class="text-muted ms-2">共 <span th:text="${records.size()}">0</span> 条记录</span>
+    </div>
+</div>
+
+<script>
+    // 显示/隐藏详情
+    function showDetail(button) {
+        var detailDiv = button.nextElementSibling;
+        if (detailDiv.style.display === 'block') {
+            detailDiv.style.display = 'none';
+            button.innerHTML = '<i class="bi bi-info-circle"></i> 详情';
+        } else {
+            detailDiv.style.display = 'block';
+            button.innerHTML = '<i class="bi bi-chevron-up"></i> 收起';
+        }
+    }
+
+    // 加载统计图表
+    function loadStatistics() {
+        fetch('/rental/statistics')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                // 显示图表区域
+                document.getElementById('chartArea').style.display = 'block';
+
+                // 月度统计图表
+                const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+                const monthlyChart = new Chart(monthlyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(data.monthlyCount),
+                        datasets: [{
+                            label: '租赁次数',
+                            data: Object.values(data.monthlyCount),
+                            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }, {
+                            label: '消费金额(元)',
+                            data: Object.values(data.monthlyExpense),
+                            backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 1,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '租赁次数'
+                                }
+                            },
+                            y1: {
+                                position: 'right',
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '消费金额(元)'
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // 车辆类型图表
+                const typeCtx = document.getElementById('typeChart').getContext('2d');
+                const typeChart = new Chart(typeCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(data.bikeTypeCount),
+                        datasets: [{
+                            data: Object.values(data.bikeTypeCount),
+                            backgroundColor: [
+                                'rgba(255, 99, 132, 0.5)',
+                                'rgba(54, 162, 235, 0.5)',
+                                'rgba(255, 206, 86, 0.5)',
+                                'rgba(75, 192, 192, 0.5)'
+                            ],
+                            borderColor: [
+                                'rgba(255, 99, 132, 1)',
+                                'rgba(54, 162, 235, 1)',
+                                'rgba(255, 206, 86, 1)',
+                                'rgba(75, 192, 192, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => {
+                console.error('加载统计失败:', error);
+                alert('加载统计失败，请稍后重试');
+            });
+    }
+
+    // 导出记录
+    function exportRecords() {
+        const table = document.querySelector('table');
+        let csv = [];
+
+        // 获取表头
+        const headers = [];
+        table.querySelectorAll('thead th').forEach(th => {
+            headers.push(th.textContent.trim());
+        });
+        csv.push(headers.join(','));
+
+        // 获取数据行
+        table.querySelectorAll('tbody tr').forEach(row => {
+            const rowData = [];
+            row.querySelectorAll('td').forEach((cell, index) => {
+                if (index < 5) { // 只导出前5列
+                    let text = cell.textContent.trim();
+                    // 移除详情按钮和内容
+                    if (text.includes('详情')) {
+                        text = text.replace(/详情.*/, '').trim();
+                    }
+                    rowData.push(`"${text}"`);
+                }
+            });
+            csv.push(rowData.join(','));
+        });
+
+        // 创建下载链接
+        const csvContent = csv.join('\n');
+        const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = '骑行记录_' + new Date().toISOString().slice(0,10) + '.csv';
+        link.click();
+
+        alert('导出成功！');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>还车 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">校园自行车租赁</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">还车</h4>
+                </div>
+                <div class="card-body">
+
+                    <!-- 错误信息 -->
+                    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+                    <!-- 成功信息 -->
+                    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+                    <!-- 信息提示 -->
+                    <div th:if="${info}" class="alert alert-info" th:text="${info}"></div>
+
+                    <div th:if="${bicycle}">
+                        <div class="text-center mb-4">
+                            <h3>车辆编号: <span class="text-primary" th:text="${bicycle.bikeNumber}"></span></h3>
+                            <p class="text-muted" th:text="'类型: ' + ${bicycle.type}"></p>
+                        </div>
+
+                        <th:block th:if="${hasActiveRental}">
+                            <!-- 当前租赁信息 -->
+                            <div class="alert alert-info mb-4">
+                                <h5>当前租赁信息</h5>
+                                <div th:if="${currentDuration}">
+                                    <p>已租赁时长: <span th:text="${currentDuration}"></span> 分钟</p>
+                                    <p th:if="${estimatedFee}">预估费用: ¥<span th:text="${estimatedFee}"></span></p>
+                                </div>
+                            </div>
+
+                            <!-- 还车表单 -->
+                            <form th:action="@{/bike/return}" method="post">
+                                <input type="hidden" name="rentalId" th:value="${rentalId}">
+
+                                <div class="mb-3">
+                                    <label for="location" class="form-label">还车位置</label>
+                                    <select class="form-select" id="location" name="location" required>
+                                        <option value="">请选择还车位置</option>
+                                        <option value="图书馆东门">图书馆东门</option>
+                                        <option value="教学楼A座">教学楼A座</option>
+                                        <option value="教学楼B座">教学楼B座</option>
+                                        <option value="体育馆前">体育馆前</option>
+                                        <option value="学生食堂">学生食堂</option>
+                                        <option value="学生宿舍1号楼">学生宿舍1号楼</option>
+                                        <option value="行政楼">行政楼</option>
+                                        <option value="运动场">运动场</option>
+                                        <option value="校医院">校医院</option>
+                                        <option value="计算机中心">计算机中心</option>
+                                        <option value="维修中心">维修中心</option>
+                                    </select>
+                                    <small class="text-muted">请将车辆停放在指定停车点</small>
+                                </div>
+
+                                <div class="alert alert-warning">
+                                    <h6>注意事项：</h6>
+                                    <ul class="mb-0">
+                                        <li>请确认车辆已锁好</li>
+                                        <li>还车后系统将自动计算费用</li>
+                                        <li>请确保账户余额充足</li>
+                                        <li>如需帮助请联系客服</li>
+                                    </ul>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success btn-lg">确认还车</button>
+                                    <a href="/rental/history" class="btn btn-outline-secondary">返回租赁记录</a>
+                                    <a href="/bike/map" class="btn btn-outline-primary">返回地图</a>
+                                </div>
+                            </form>
+                        </th:block>
+
+                        <th:block th:unless="${hasActiveRental}">
+                            <div class="text-center py-4">
+                                <p class="text-muted">您当前没有租赁这辆车</p>
+                                <div class="mt-3">
+                                    <a href="/rental/history" class="btn btn-primary">查看租赁记录</a>
+                                    <a href="/bike/map" class="btn btn-success">去租车</a>
+                                </div>
+                            </div>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

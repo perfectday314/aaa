@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>扫码结果 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">校园自行车租赁系统</a>
+        <a class="nav-link text-white" href="/">首页</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header" th:classappend="${error != null} ? 'bg-danger' : 'bg-primary'" th:class="${success != null} ? 'bg-success' : 'bg-primary'">
+                    <h4 class="mb-0 text-white">扫码结果</h4>
+                </div>
+                <div class="card-body">
+
+                    <!-- 错误信息 -->
+                    <div th:if="${error}" class="alert alert-danger">
+                        <h5><i class="bi bi-exclamation-triangle-fill"></i> 操作失败</h5>
+                        <p th:text="${error}"></p>
+                    </div>
+
+                    <!-- 成功信息 -->
+                    <div th:if="${success}" class="alert alert-success">
+                        <h5><i class="bi bi-check-circle-fill"></i> 操作成功</h5>
+                        <p th:text="${success}"></p>
+                    </div>
+
+                    <!-- 扫码信息 -->
+                    <div th:if="${bikeNumber}" class="text-center mb-4">
+                        <div th:if="${error == null && success == null}">
+                            <div class="mb-3">
+                                <i class="bi bi-qr-code text-primary" style="font-size: 3rem;"></i>
+                            </div>
+                            <h4>扫码成功</h4>
+                            <p>车辆编号: <strong class="text-primary" th:text="${bikeNumber}"></strong></p>
+                            <p>位置: <span th:text="${location}"></span></p>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="d-grid gap-2">
+                        <div th:if="${error == null && success == null}">
+                            <a th:href="@{/bike/rent/{id}(id=${rentalRecord != null ? rentalRecord.bicycle.id : 0})}"
+                               class="btn btn-success btn-lg">
+                                <i class="bi bi-bicycle"></i> 确认租用此车
+                            </a>
+                        </div>
+
+                        <a href="/rental/scan" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-repeat"></i> 重新扫码
+                        </a>
+                        <a href="/bike/map" class="btn btn-outline-primary">
+                            <i class="bi bi-map"></i> 查看地图
+                        </a>
+                        <a href="/rental/history" class="btn btn-outline-info">
+                            <i class="bi bi-clock-history"></i> 查看记录
+                        </a>
+                    </div>
+
+                    <!-- 调试信息（开发时显示） -->
+                    <div class="mt-4 p-3 border rounded" th:if="${bikeNumber}">
+                        <h6>调试信息：</h6>
+                        <p>扫码数据: <code th:text="${bikeNumber}"></code></p>
+                        <p>位置: <code th:text="${location}"></code></p>
+                        <p th:if="${rentalRecord}">租赁ID: <code th:text="${rentalRecord.id}"></code></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>所有车辆 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .status-badge {
+            min-width: 70px;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">校园自行车租赁</a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-item nav-link" href="/bike/map">地图找车</a>
+            <a class="nav-item nav-link" href="/bike/available">可租车辆</a>
+            <a class="nav-item nav-link active" href="/bike/list">所有车辆</a>
+            <a class="nav-item nav-link" href="/rental/scan">扫码租车</a>
+            <a class="nav-item nav-link" href="/rental/history">我的记录</a>
+            <a class="nav-item nav-link" href="/user/profile">个人中心</a>
+            <a class="nav-item nav-link" href="/user/logout">退出</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2>所有自行车</h2>
+
+    <div class="alert alert-info">
+        共 <span th:text="${totalBikes}">0</span> 辆自行车
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+            <tr>
+                <th>车辆编号</th>
+                <th>类型</th>
+                <th>品牌</th>
+                <th>颜色</th>
+                <th>状态</th>
+                <th>位置</th>
+                <th>时租</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="bike : ${bicycles}">
+                <td th:text="${bike.bikeNumber}"></td>
+                <td>
+                        <span th:switch="${bike.type}" class="badge">
+                            <span th:case="'standard'" class="badge bg-secondary">普通</span>
+                            <span th:case="'electric'" class="badge bg-info">电动</span>
+                            <span th:case="'mountain'" class="badge bg-warning">山地</span>
+                            <span th:case="*" class="badge bg-dark" th:text="${bike.type}"></span>
+                        </span>
+                </td>
+                <td th:text="${bike.brand}"></td>
+                <td th:text="${bike.color}"></td>
+                <td>
+                        <span th:if="${bike.status == 'AVAILABLE'}"
+                              class="badge bg-success status-badge">可用</span>
+                    <span th:if="${bike.status == 'RENTED'}"
+                          class="badge bg-danger status-badge">已租出</span>
+                    <span th:if="${bike.status == 'MAINTENANCE'}"
+                          class="badge bg-secondary status-badge">维修中</span>
+                </td>
+                <td th:text="${bike.currentLocation}"></td>
+                <td>¥<span th:text="${bike.hourlyRate}"></span>/小时</td>
+                <td>
+                    <a th:if="${bike.status == 'AVAILABLE'}"
+                       th:href="@{/bike/rent/{id}(id=${bike.id})}"
+                       class="btn btn-success btn-sm">租用</a>
+                    <a th:unless="${bike.status == 'AVAILABLE'}"
+                       class="btn btn-secondary btn-sm"
+                       disabled>不可租</a>
+                    <a th:href="@{/bike/details/{id}(id=${bike.id})}"
+                       class="btn btn-outline-info btn-sm">详情</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(bicycles)}">
+                <td colspan="8" class="text-center text-muted py-4">
+                    暂无车辆数据
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-3">
+        <a href="/bike/available" class="btn btn-primary">查看可租车辆</a>
+        <a href="/bike/map" class="btn btn-outline-secondary">查看地图</a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

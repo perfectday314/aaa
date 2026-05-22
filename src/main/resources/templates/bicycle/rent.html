@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>租车 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">校园自行车租赁</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">租用自行车</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-4 text-center">
+                            <div class="border rounded p-3">
+                                <h5>车辆编号</h5>
+                                <h3 th:text="${bicycle.bikeNumber}" class="text-primary"></h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="border rounded p-3">
+                                <h5>车辆类型</h5>
+                                <h4 th:text="${bicycle.type}" class="text-success"></h4>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="border rounded p-3">
+                                <h5>当前状态</h5>
+                                <span th:if="${bicycle.status == 'AVAILABLE'}" class="badge bg-success fs-6">可用</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5>计费标准</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">按时计费</h6>
+                                        <p class="card-text">¥<span th:text="${bicycle.hourlyRate}"></span> / 小时</p>
+                                        <p class="text-muted small">不满1小时按1小时计算</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">按天计费</h6>
+                                        <p class="card-text">¥<span th:text="${bicycle.dailyRate}"></span> / 天</p>
+                                        <p class="text-muted small">24小时内有效</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/bike/rent}" method="post">
+                        <input type="hidden" name="bikeId" th:value="${bicycle.id}">
+
+                        <div class="mb-3">
+                            <label for="location" class="form-label">取车位置</label>
+                            <input type="text" class="form-control" id="location" name="location"
+                                   th:value="${bicycle.currentLocation}" required>
+                            <small class="text-muted">请输入取车的具体位置</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">确认信息</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                                <label class="form-check-label" for="agreeTerms">
+                                    我同意租赁协议和计费标准
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <h6>注意事项：</h6>
+                            <ul class="mb-0">
+                                <li>租车前请检查车辆状况</li>
+                                <li>还车时请停放在指定停车点</li>
+                                <li>超时未还将扣除信用分</li>
+                                <li>车辆损坏需照价赔偿</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg">确认租车</button>
+                            <a th:href="@{/bike/map}" class="btn btn-outline-secondary">返回地图</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>可租车辆 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .stat-card {
+            transition: transform 0.3s;
+            height: 120px;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .available-row {
+            background-color: rgba(40, 167, 69, 0.05);
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">校园自行车租赁</a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-item nav-link" href="/bike/map">地图找车</a>
+            <a class="nav-item nav-link active" href="/bike/available">可租车辆</a>
+            <a class="nav-item nav-link" href="/bike/list">所有车辆</a>
+            <a class="nav-item nav-link" href="/rental/scan">扫码租车</a>
+            <a class="nav-item nav-link" href="/rental/history">我的记录</a>
+            <a class="nav-item nav-link" href="/user/profile">个人中心</a>
+            <a class="nav-item nav-link" href="/user/logout">退出</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2>可租自行车</h2>
+
+    <!-- 统计卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-success stat-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">可用车辆</h5>
+                    <p class="card-text display-6" th:text="${availableBikes}">0</p>
+                    <p class="card-text">辆</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger stat-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">已租出</h5>
+                    <p class="card-text display-6" th:text="${rentedBikes}">0</p>
+                    <p class="card-text">辆</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-secondary stat-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">维修中</h5>
+                    <p class="card-text display-6" th:text="${maintenanceBikes}">0</p>
+                    <p class="card-text">辆</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-primary stat-card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">总计</h5>
+                    <p class="card-text display-6" th:text="${totalBikes}">0</p>
+                    <p class="card-text">辆</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 车辆表格 -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">可租车辆列表</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>车辆编号</th>
+                        <th>类型</th>
+                        <th>品牌</th>
+                        <th>颜色</th>
+                        <th>状态</th>
+                        <th>位置</th>
+                        <th>时租</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="bike : ${bicycles}"
+                        th:classappend="${bike.status == 'AVAILABLE'} ? 'available-row' : ''">
+                        <td th:text="${bike.bikeNumber}"></td>
+                        <td th:text="${bike.type}"></td>
+                        <td th:text="${bike.brand}"></td>
+                        <td th:text="${bike.color}"></td>
+                        <td>
+                                <span th:if="${bike.status == 'AVAILABLE'}"
+                                      class="badge bg-success">可用</span>
+                            <span th:if="${bike.status == 'RENTED'}"
+                                  class="badge bg-danger">已租出</span>
+                            <span th:if="${bike.status == 'MAINTENANCE'}"
+                                  class="badge bg-secondary">维修中</span>
+                        </td>
+                        <td th:text="${bike.currentLocation}"></td>
+                        <td>¥<span th:text="${bike.hourlyRate}"></span>/小时</td>
+                        <td>
+                            <a th:if="${bike.status == 'AVAILABLE'}"
+                               th:href="@{/bike/rent/{id}(id=${bike.id})}"
+                               class="btn btn-success btn-sm">立即租用</a>
+                            <a th:unless="${bike.status == 'AVAILABLE'}"
+                               class="btn btn-secondary btn-sm"
+                               disabled>不可租</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(bicycles)}">
+                        <td colspan="8" class="text-center text-muted py-5">
+                            <h5>暂无车辆数据</h5>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer" th:if="${availableBikes > 0}">
+            <div class="alert alert-success mb-0">
+                <i class="bi bi-info-circle"></i>
+                共有 <strong th:text="${availableBikes}"></strong> 辆自行车可供租用
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 text-center">
+        <a href="/bike/list" class="btn btn-outline-primary me-2">查看所有车辆</a>
+        <a href="/bike/map" class="btn btn-primary me-2">在地图中查看</a>
+        <a href="/rental/scan" class="btn btn-success">扫码租车</a>
+    </div>
+</div>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // 页面加载完成后高亮可用车辆
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('页面加载完成');
+
+        // 如果有可用车辆，显示提示
+        const availableCount = document.querySelector('.card.text-white.bg-success .display-6').textContent;
+        if (parseInt(availableCount) > 0) {
+            console.log('有 ' + availableCount + ' 辆可用车辆');
+        }
+    });
+</script>
+</body>
+</html>

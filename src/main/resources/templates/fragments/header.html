@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+<!-- 导航栏片段 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-bicycle"></i> 校园自行车租赁系统
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <th:block th:if="${session.user != null}">
+                    <li class="nav-item">
+                        <span class="nav-link">欢迎，[[${session.user.username}]]</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/bike/map">地图找车</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/bike/available">车辆列表</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/rental/scan">扫码租车</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/rental/history">我的记录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/user/profile">个人中心</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/user/logout">退出</a>
+                    </li>
+                </th:block>
+                <th:block th:unless="${session.user != null}">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/user/login">登录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/user/register">注册</a>
+                    </li>
+                </th:block>
+            </ul>
+        </div>
+    </div>
+</nav>
+</body>
+</html>

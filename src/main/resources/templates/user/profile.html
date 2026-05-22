@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>个人中心 - 校园自行车租赁系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .profile-card {
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .profile-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card {
+            border-radius: 10px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .balance-card {
+            background: linear-gradient(135deg, #28a745, #20c997);
+        }
+        .credit-card {
+            background: linear-gradient(135deg, #007bff, #6610f2);
+        }
+        .rental-card {
+            background: linear-gradient(135deg, #ffc107, #fd7e14);
+        }
+        .nav-pills .nav-link.active {
+            background-color: #007bff;
+        }
+        .info-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-bicycle me-2"></i>校园自行车租赁
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/">
+                        <i class="bi bi-house-door"></i> 首页
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/bike/map">
+                        <i class="bi bi-map"></i> 地图找车
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/rental/history">
+                        <i class="bi bi-clock-history"></i> 租赁记录
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/user/profile">
+                        <i class="bi bi-person-circle"></i> 个人中心
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/user/logout">
+                        <i class="bi bi-box-arrow-right"></i> 退出
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <!-- 欢迎信息 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center">
+                <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center me-3"
+                     style="width: 60px; height: 60px;">
+                    <i class="bi bi-person-fill text-white" style="font-size: 1.5rem;"></i>
+                </div>
+                <div>
+                    <h3 class="mb-0">你好，<span th:text="${user.username}">用户</span>！</h3>
+                    <p class="text-muted mb-0" th:text="'学号：' + ${user.studentId}">学号：20230001</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row">
+        <!-- 左侧：个人信息 -->
+        <div class="col-lg-4 mb-4">
+            <div class="card profile-card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-lines-fill me-2"></i>个人信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="info-item">
+                        <small class="text-muted">用户名</small>
+                        <p class="mb-0 fw-bold" th:text="${user.username} ?: '未设置'">张三</p>
+                    </div>
+                    <div class="info-item">
+                        <small class="text-muted">学号</small>
+                        <p class="mb-0 fw-bold" th:text="${user.studentId} ?: '未填写'">20230001</p>
+                    </div>
+                    <div class="info-item">
+                        <small class="text-muted">手机号</small>
+                        <p class="mb-0" th:text="${user.phone} ?: '未设置'">13800138001</p>
+                    </div>
+                    <div class="info-item">
+                        <small class="text-muted">邮箱</small>
+                        <p class="mb-0" th:text="${user.email} ?: '未设置'">zhangsan@example.com</p>
+                    </div>
+                    <div class="info-item">
+                        <small class="text-muted">注册时间</small>
+                        <!-- 修复点1：使用 #temporals 替代 #dates 处理 LocalDateTime -->
+                        <p class="mb-0" th:text="${user.createTime != null ? #temporals.format(user.createTime, 'yyyy-MM-dd HH:mm') : '未知'}">2024-01-01 10:00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中间：账户统计 -->
+        <div class="col-lg-8">
+            <!-- 账户卡片 -->
+            <div class="row mb-4">
+                <div class="col-md-6 mb-3">
+                    <div class="stat-card balance-card">
+                        <div class="d-flex align-items-center justify-content-center mb-2">
+                            <i class="bi bi-wallet2 me-2" style="font-size: 1.5rem;"></i>
+                            <h4 class="mb-0">账户余额</h4>
+                        </div>
+                        <!-- 修复点2：格式化金额，确保两位小数 -->
+                        <h2 class="display-6">¥<span th:text="${#numbers.formatDecimal(user.balance, 0, 2)}">100.00</span></h2>
+                        <small>可用于租赁支付</small>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="stat-card credit-card">
+                        <div class="d-flex align-items-center justify-content-center mb-2">
+                            <i class="bi bi-star-fill me-2" style="font-size: 1.5rem;"></i>
+                            <h4 class="mb-0">信用分数</h4>
+                        </div>
+                        <!-- 修复点3：优化信用分条件判断，处理空值 -->
+                        <h2 class="display-6" th:classappend="${user.creditScore != null ? (user.creditScore >= 90 ? 'text-success' : (user.creditScore >= 70 ? 'text-warning' : 'text-danger')) : 'text-muted'}">
+                            <span th:text="${user.creditScore ?: '未评分'}">100</span>
+                        </h2>
+                        <small th:if="${user.creditScore >= 90}">信用极好</small>
+                        <small th:if="${user.creditScore >= 70 && user.creditScore < 90}">信用良好</small>
+                        <small th:if="${user.creditScore < 70 && user.creditScore != null}">信用待提升</small>
+                        <small th:if="${user.creditScore == null}">暂无信用评分</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 充值功能 -->
+            <div class="card profile-card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash-stack me-2"></i>账户充值</h5>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/user/recharge}" method="post" id="rechargeForm">
+                        <div class="mb-3">
+                            <label for="amount" class="form-label">充值金额</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input type="number" class="form-control" id="amount" name="amount"
+                                       min="10" max="1000" step="10" value="50" required>
+                                <button type="submit" class="btn btn-success">立即充值</button>
+                            </div>
+                            <small class="text-muted">最小充值金额：10元，最大：1000元</small>
+                        </div>
+                    </form>
+
+                    <!-- 快捷充值按钮 -->
+                    <div class="mt-3">
+                        <p class="text-muted mb-2">快捷充值：</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-success" onclick="setAmount(20)">¥20</button>
+                            <button type="button" class="btn btn-outline-success" onclick="setAmount(50)">¥50</button>
+                            <button type="button" class="btn btn-outline-success" onclick="setAmount(100)">¥100</button>
+                            <button type="button" class="btn btn-outline-success" onclick="setAmount(200)">¥200</button>
+                            <button type="button" class="btn btn-outline-success" onclick="setAmount(500)">¥500</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快速操作 -->
+            <div class="card profile-card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-lightning-fill me-2"></i>快速操作</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <a href="/bike/map" class="btn btn-primary w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="bi bi-map" style="font-size: 2rem;"></i>
+                                <span class="mt-2">地图找车</span>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="/rental/scan" class="btn btn-success w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="bi bi-qr-code-scan" style="font-size: 2rem;"></i>
+                                <span class="mt-2">扫码租车</span>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="/rental/history" class="btn btn-warning w-100 h-100 d-flex flex-column align-items-center justify-content-center py-3">
+                                <i class="bi bi-clock-history" style="font-size: 2rem;"></i>
+                                <span class="mt-2">租赁记录</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 使用说明 -->
+    <div class="card mt-4 profile-card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-info-circle-fill me-2"></i>使用说明</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="bi bi-1-circle text-primary me-2"></i>租车流程</h6>
+                    <ol>
+                        <li>点击"地图找车"选择车辆</li>
+                        <li>确认租车信息并支付押金</li>
+                        <li>骑行结束后前往还车点</li>
+                        <li>扫描二维码完成还车</li>
+                    </ol>
+                </div>
+                <div class="col-md-6">
+                    <h6><i class="bi bi-2-circle text-success me-2"></i>注意事项</h6>
+                    <ul>
+                        <li>请将车辆停放在指定停车点</li>
+                        <li>超时未还将扣除信用分</li>
+                        <li>车辆损坏需照价赔偿</li>
+                        <li>保持账户余额充足</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 页脚 -->
+<footer class="bg-light mt-5 py-4 border-top">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <h5><i class="bi bi-bicycle text-primary"></i> 校园自行车租赁系统</h5>
+                <p class="text-muted">便捷、环保、智能的校园出行解决方案</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <p class="text-muted mb-0">© 2024 校园自行车租赁系统</p>
+                <p class="text-muted mb-0">客服电话：400-123-4567</p>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 快捷充值金额设置
+    function setAmount(amount) {
+        document.getElementById('amount').value = amount;
+    }
+
+    // 自动提交充值表单（如果需要的话）
+    function quickRecharge(amount) {
+        document.getElementById('amount').value = amount;
+        document.getElementById('rechargeForm').submit();
+    }
+
+    // 页面加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+        // 可以添加一些交互效果
+        console.log('个人中心页面加载完成');
+    });
+</script>
+</body>
+</html>
