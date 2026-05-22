@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = "com.campus.bike")
 @EnableJpaRepositories(basePackages = "com.campus.bike.dao")
-@EntityScan(basePackages = "com.campus.bike.entity")
+@EntityScan(basePackages = "aaa.com.campus.bike.entity")
 @EnableScheduling
 public class CampusBikeApplication {
     public static void main(String[] args) {
